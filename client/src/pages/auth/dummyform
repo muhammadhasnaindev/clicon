@@ -1,0 +1,118 @@
+// RegisterForm.jsx
+import React from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+// 1) Zod schema define karo
+const registerSchema = z
+  .object({
+    name: z.string().min(1, "Name is required"),
+    email: z.string().email("Invalid email address"),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters long"),
+    confirmPassword: z
+      .string()
+      .min(8, "Confirm password must be at least 8 characters")
+  })
+  .refine(
+    (data) => data.password === data.confirmPassword,
+    {
+      path: ["confirmPassword"], // error confirmPassword field pe show ho
+      message: "Passwords do not match"
+    }
+  );
+
+export function RegisterForm() {
+  // 2) useForm + zodResolver connect
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    reset,
+  } = useForm({
+    resolver: zodResolver(registerSchema), // <- Zod ko connect kiya
+  });
+
+  // 3) Submit function
+  const onSubmit = async (data) => {
+    console.log("Form Data:", data);
+    // yahan pe tum API call karoge, for example:
+    // await axios.post("/api/auth/register", data);
+
+    alert("Form submitted successfully!");
+    reset(); // form clear
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      style={{
+        maxWidth: "400px",
+        margin: "0 auto",
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+      }}
+    >
+      <h2>Register</h2>
+
+      {/* Name */}
+      <div>
+        <label>Name</label>
+        <input
+          type="text"
+          {...register("name")}
+          placeholder="Enter your name"
+        />
+        {errors.name && (
+          <p style={{ color: "red" }}>{errors.name.message}</p>
+        )}
+      </div>
+
+      {/* Email */}
+      <div>
+        <label>Email</label>
+        <input
+          type="email"
+          {...register("email")}
+          placeholder="Enter your email"
+        />
+        {errors.email && (
+          <p style={{ color: "red" }}>{errors.email.message}</p>
+        )}
+      </div>
+
+      {/* Password */}
+      <div>
+        <label>Password</label>
+        <input
+          type="password"
+          {...register("password")}
+          placeholder="At least 8 characters"
+        />
+        {errors.password && (
+          <p style={{ color: "red" }}>{errors.password.message}</p>
+        )}
+      </div>
+
+      {/* Confirm Password */}
+      <div>
+        <label>Confirm Password</label>
+        <input
+          type="password"
+          {...register("confirmPassword")}
+          placeholder="Re-enter password"
+        />
+        {errors.confirmPassword && (
+          <p style={{ color: "red" }}>{errors.confirmPassword.message}</p>
+        )}
+      </div>
+
+      <button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Submitting..." : "Create Account"}
+      </button>
+    </form>
+  );
+}
